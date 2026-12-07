@@ -489,13 +489,18 @@ setup() {
   unstub docker
 }
 
-@test "BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT is added after the environment option" {
+@test "BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT is added after every other --env source" {
   export BUILDKITE_PLUGIN_DOCKER_ENVIRONMENT_0=MY_TAG=step-value
+  export BUILDKITE_PLUGIN_DOCKER_ENV_PROPAGATION_LIST="LIST_OF_VARS"
+  export LIST_OF_VARS="MY_TAG"
+  export BUILDKITE_PLUGIN_DOCKER_PROPAGATE_ENVIRONMENT=true
+  export BUILDKITE_ENV_FILE="$BATS_TEST_TMPDIR/env"
+  echo 'MY_TAG="pipeline-value"' > "$BUILDKITE_ENV_FILE"
   export BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT="MY_TAG=agent-value"
   export BUILDKITE_COMMAND="echo hello world"
 
   stub docker \
-    "run -t -i --rm --init --volume $PWD:/workdir --workdir /workdir --env MY_TAG=step-value --env MY_TAG=agent-value --label com.buildkite.job-id=1-2-3-4 image:tag /bin/sh -e -c 'echo hello world' : echo ran command in docker"
+    "run -t -i --rm --init --volume $PWD:/workdir --workdir /workdir --env MY_TAG=step-value --env MY_TAG --env MY_TAG --env MY_TAG=agent-value --label com.buildkite.job-id=1-2-3-4 image:tag /bin/sh -e -c 'echo hello world' : echo ran command in docker"
 
   run "$PWD"/hooks/command
 

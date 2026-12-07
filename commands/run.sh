@@ -281,14 +281,6 @@ while IFS='=' read -r name _ ; do
   fi
 done < <(env | sort)
 
-# Parse BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT delimited by semi-colons, normalized to
-# ignore spaces and leading or trailing semi-colons
-IFS=';' read -r -a default_environment <<< "${BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT:-}"
-for entry in "${default_environment[@]:-}" ; do
-  trimmed="$(echo -n "$entry" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-  [[ -n "$trimmed" ]] && args+=( "--env" "$trimmed" )
-done
-
 # Parse host mappings and add them to the docker args
 while IFS='=' read -r name _ ; do
   if [[ $name =~ ^(BUILDKITE_PLUGIN_DOCKER_ADD_HOST_[0-9]+) ]] ; then
@@ -390,6 +382,16 @@ if [[ "${BUILDKITE_PLUGIN_DOCKER_PROPAGATE_GCP_AUTH_TOKENS:-false}" =~ ^(true|on
   fi
 
 fi
+
+# Parse BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT delimited by semi-colons, normalized to
+# ignore spaces and leading or trailing semi-colons. This must stay after every
+# other --env source: docker keeps the last --env for a repeated key, and the
+# agent's value is meant to win over step configuration.
+IFS=';' read -r -a default_environment <<< "${BUILDKITE_DOCKER_DEFAULT_ENVIRONMENT:-}"
+for entry in "${default_environment[@]:-}" ; do
+  trimmed="$(echo -n "$entry" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+  [[ -n "$trimmed" ]] && args+=( "--env" "$trimmed" )
+done
 
 if [[ "${BUILDKITE_PLUGIN_DOCKER_EXPAND_IMAGE_VARS:-false}" =~ ^(true|on|1)$ ]] ; then
   image=$(eval echo "${BUILDKITE_PLUGIN_DOCKER_IMAGE}")
