@@ -491,6 +491,24 @@ setup() {
   unstub docker
 }
 
+# Docker rejects this run with "Duplicate mount point"; the README documents
+# that, so the plugin must pass both mounts through rather than silently pick one.
+@test "Runs BUILDKITE_COMMAND with an agent-level default volume that shares a step volume's destination" {
+  export BUILDKITE_PLUGIN_DOCKER_VOLUMES_0=/repo/tools:/tools
+  export BUILDKITE_DOCKER_DEFAULT_VOLUMES="/opt/tools:/tools:ro"
+  export BUILDKITE_COMMAND="pwd"
+
+  stub docker \
+    "run -t -i --rm --init --volume $PWD:/workdir --volume /repo/tools:/tools --volume /opt/tools:/tools:ro --workdir /workdir --label com.buildkite.job-id=1-2-3-4 image:tag /bin/sh -e -c 'pwd' : echo ran command in docker"
+
+  run "$PWD"/hooks/command
+
+  assert_success
+  assert_output --partial "ran command in docker"
+
+  unstub docker
+}
+
 @test "Runs BUILDKITE_COMMAND with a read-only agent-level default volume" {
   export BUILDKITE_DOCKER_DEFAULT_VOLUMES="/usr/local/bin/thing:/usr/bin/thing:ro"
   export BUILDKITE_COMMAND="pwd"

@@ -594,6 +594,9 @@ A leading `.` in an entry is expanded to the job's working directory, so `./app:
 
 These mounts are added in addition to the step's `volumes` option; the agent-level list does not replace what a pipeline configures.
 
+> [!WARNING]
+> Choose container destinations that no step will use. The plugin does not deduplicate or override mounts, so if an agent-level default targets a container path that is already mounted — by a step's `volumes`, or by the automatic checkout mount at `/workdir` (or the step's `workdir`) — Docker rejects the container with `Duplicate mount point` and the job fails. For example, a step mounting `/repo/tools:/tools` works on its own, but fails once `/opt/tools:/tools:ro` is added as an agent default. Mounting beneath a step's destination (such as `/tools/extra`) is allowed.
+
 ```bash
 # in the agent's environment hook
 export BUILDKITE_DOCKER_DEFAULT_VOLUMES="/usr/local/bin/build-helper:/usr/local/bin/build-helper:ro;/etc/ssl/certs/internal-ca.crt:/etc/ssl/certs/internal-ca.crt:ro"
